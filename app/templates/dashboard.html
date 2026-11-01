@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>Your Bookings</h2>
+
+    {% if bookings %}
+    <table>
+        <thead>
+        <tr>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Table</th>
+            <th>Status</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for booking in bookings %}
+        <tr>
+            <td>{{ booking.booking_date }}</td>
+            <td>{{ booking.start_time }} - {{ booking.end_time }}</td>
+            <td>Table {{ booking.table.table_number }}</td>
+            <td>{{ booking.status }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No bookings yet.</p>
+    {% endif %}
+
+    <a class="button" href="{{ url_for('main.booking') }}">Create a new booking</a>
+</div>
+{% endblock %}

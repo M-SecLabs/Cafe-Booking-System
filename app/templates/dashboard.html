@@ -32,5 +32,27 @@
     {% endif %}
 
     <a class="button" href="{{ url_for('main.booking') }}">Create a new booking</a>
+
+    <h2>Your Orders</h2>
+
+    {% if orders %}
+    {% for order in orders %}
+    <div class="order-card">
+        <h3>Order #{{ order.id }}</h3>
+        <p><strong>Status:</strong> {{ order.status }}</p>
+        <p><strong>Placed:</strong> {{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+        <ul>
+            {% for item in order.items %}
+            <li>{{ item.quantity }} x {{ item.item_name }} - ${{ item.unit_price * item.quantity }}</li>
+            {% endfor %}
+        </ul>
+        <p><strong>Total:</strong> ${{ order.total }}</p>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p>No orders yet.</p>
+    {% endif %}
+
+    <a class="button" href="{{ url_for('main.menu') }}">Browse menu</a>
 </div>
 {% endblock %}

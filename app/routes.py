@@ -1,10 +1,10 @@
 from datetime import datetime
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from app import db
-from app.models import Booking, CafeTable, User
+from app.models import Booking, CafeTable, MenuItem, Order, OrderItem, User
 
 main_bp = Blueprint("main", __name__)
 auth_bp = Blueprint("auth", __name__)
@@ -19,7 +19,84 @@ def home():
 @login_required
 def dashboard():
     bookings = Booking.query.filter_by(user_id=current_user.id).order_by(Booking.created_at.desc()).all()
-    return render_template("dashboard.html", bookings=bookings)
+    orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()
+    return render_template("dashboard.html", bookings=bookings, orders=orders)
+
+
+@main_bp.route("/menu")
+@login_required
+def menu():
+    items = MenuItem.query.filter_by(is_available=True).order_by(MenuItem.name).all()
+    return render_template("menu.html", items=items)
+
+
+@main_bp.route("/cart", methods=["GET", "POST"])
+@login_required
+def cart():
+    if request.method == "POST":
+        item_id = request.form.get("item_id", type=int)
+        quantity = request.form.get("quantity", type=int, default=1)
+        item = db.session.get(MenuItem, item_id)
+
+        if not item or not item.is_available or quantity < 1:
+            flash("Invalid menu item or quantity.", "danger")
+            return redirect(url_for("main.menu"))
+
+        cart_items = session.get("cart", {})
+        key = str(item.id)
+        cart_items[key] = cart_items.get(key, 0) + quantity
+        session["cart"] = cart_items
+        flash(f"{item.name} added to your cart.", "success")
+        return redirect(url_for("main.cart"))
+
+    cart_items = []
+    total = 0
+    for item_id, quantity in session.get("cart", {}).items():
+        item = db.session.get(MenuItem, int(item_id))
+        if item and item.is_available:
+            line_total = item.price * quantity
+            total += line_total
+            cart_items.append({"item": item, "quantity": quantity, "line_total": line_total})
+
+    return render_template("cart.html", cart_items=cart_items, total=total)
+
+
+@main_bp.route("/cart/remove/<int:item_id>", methods=["POST"])
+@login_required
+def remove_from_cart(item_id):
+    cart_items = session.get("cart", {})
+    cart_items.pop(str(item_id), None)
+    session["cart"] = cart_items
+    return redirect(url_for("main.cart"))
+
+
+@main_bp.route("/orders/checkout", methods=["POST"])
+@login_required
+def checkout():
+    cart_items = session.get("cart", {})
+    if not cart_items:
+        flash("Your cart is empty.", "danger")
+        return redirect(url_for("main.menu"))
+
+    order = Order(user_id=current_user.id, status="placed")
+    db.session.add(order)
+    db.session.flush()
+
+    for item_id, quantity in cart_items.items():
+        item = db.session.get(MenuItem, int(item_id))
+        if item and item.is_available and quantity > 0:
+            db.session.add(OrderItem(
+                order_id=order.id,
+                menu_item_id=item.id,
+                item_name=item.name,
+                unit_price=item.price,
+                quantity=quantity,
+            ))
+
+    db.session.commit()
+    session.pop("cart", None)
+    flash("Order placed successfully.", "success")
+    return redirect(url_for("main.dashboard"))
 
 
 @main_bp.route("/booking", methods=["GET", "POST"])

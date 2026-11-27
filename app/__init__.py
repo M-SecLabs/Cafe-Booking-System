@@ -37,4 +37,26 @@ def create_app():
     with app.app_context():
         db.create_all()
 
+        from app.models import CafeTable, MenuItem
+
+        if CafeTable.query.count() == 0:
+            db.session.add_all([
+                CafeTable(table_number=1, seats=2),
+                CafeTable(table_number=2, seats=2),
+                CafeTable(table_number=3, seats=4),
+                CafeTable(table_number=4, seats=4),
+                CafeTable(table_number=5, seats=6),
+            ])
+
+        if MenuItem.query.count() == 0:
+            db.session.add_all([
+                MenuItem(name="Espresso", description="Strong single-shot coffee", price=3.50),
+                MenuItem(name="Cappuccino", description="Espresso with steamed milk", price=4.50),
+                MenuItem(name="Croissant", description="Freshly baked butter croissant", price=3.00),
+                MenuItem(name="Club Sandwich", description="Chicken, lettuce, tomato and cheese", price=8.50),
+                MenuItem(name="Pasta Alfredo", description="Creamy pasta with parmesan", price=10.50),
+            ])
+
+        db.session.commit()
+
     return app

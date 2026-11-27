@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Cart{% endblock %}
+
+{% block content %}
+<h2>Your Cart</h2>
+{% if cart_items %}
+{% for entry in cart_items %}
+<div class="cart-card">
+    <h3>{{ entry.item.name }}</h3>
+    <p>{{ entry.quantity }} x ${{ entry.item.price }} = ${{ entry.line_total }}</p>
+    <form method="POST" action="{{ url_for('main.remove_from_cart', item_id=entry.item.id) }}">
+        <button type="submit" class="button secondary">Remove</button>
+    </form>
+</div>
+{% endfor %}
+<p><strong>Total: ${{ total }}</strong></p>
+<form method="POST" action="{{ url_for('main.checkout') }}">
+    <button type="submit">Place Order</button>
+</form>
+{% else %}
+<p>Your cart is empty.</p>
+<a class="button" href="{{ url_for('main.menu') }}">Browse menu</a>
+{% endif %}
+{% endblock %}

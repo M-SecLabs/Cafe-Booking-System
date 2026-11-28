@@ -14,6 +14,7 @@ bcrypt = Bcrypt()
 db = SQLAlchemy()
 login_manager = LoginManager()
 login_manager.login_view = "auth.login"
+login_manager.session_protection = "strong"
 
 
 def create_app():
@@ -30,33 +31,50 @@ def create_app():
     def load_user(user_id):
         return db.session.get(User, int(user_id))
 
-    from app.routes import auth_bp, main_bp
+    from app.routes import auth_bp, main_bp, admin_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
+    app.register_blueprint(admin_bp)
 
     with app.app_context():
         db.create_all()
-
-        from app.models import CafeTable, MenuItem
-
-        if CafeTable.query.count() == 0:
-            db.session.add_all([
-                CafeTable(table_number=1, seats=2),
-                CafeTable(table_number=2, seats=2),
-                CafeTable(table_number=3, seats=4),
-                CafeTable(table_number=4, seats=4),
-                CafeTable(table_number=5, seats=6),
-            ])
-
-        if MenuItem.query.count() == 0:
-            db.session.add_all([
-                MenuItem(name="Espresso", description="Strong single-shot coffee", price=3.50),
-                MenuItem(name="Cappuccino", description="Espresso with steamed milk", price=4.50),
-                MenuItem(name="Croissant", description="Freshly baked butter croissant", price=3.00),
-                MenuItem(name="Club Sandwich", description="Chicken, lettuce, tomato and cheese", price=8.50),
-                MenuItem(name="Pasta Alfredo", description="Creamy pasta with parmesan", price=10.50),
-            ])
-
-        db.session.commit()
+        seed_data(app)
 
     return app
+
+
+def seed_data(app):
+    """Create initial tables, menu items and the admin account (idempotent)."""
+    from app.models import CafeTable, MenuItem, User
+
+    if CafeTable.query.count() == 0:
+        db.session.add_all([
+            CafeTable(table_number=1, seats=2),
+            CafeTable(table_number=2, seats=2),
+            CafeTable(table_number=3, seats=4),
+            CafeTable(table_number=4, seats=4),
+            CafeTable(table_number=5, seats=6),
+        ])
+
+    if MenuItem.query.count() == 0:
+        db.session.add_all([
+            MenuItem(name="Espresso", description="Strong single-shot coffee", price=3.50),
+            MenuItem(name="Cappuccino", description="Espresso with steamed milk", price=4.50),
+            MenuItem(name="Croissant", description="Freshly baked butter croissant", price=3.00),
+            MenuItem(name="Club Sandwich", description="Chicken, lettuce, tomato and cheese", price=8.50),
+            MenuItem(name="Pasta Alfredo", description="Creamy pasta with parmesan", price=10.50),
+        ])
+
+    # Seed one admin account from .env (only if a password is configured).
+    admin_password = app.config.get("ADMIN_PASSWORD")
+    admin_email = app.config.get("ADMIN_EMAIL")
+    if admin_password and not User.query.filter_by(email=admin_email).first():
+        admin = User(
+            username=app.config.get("ADMIN_USERNAME", "admin"),
+            email=admin_email,
+            role="admin",
+        )
+        admin.set_password(admin_password)
+        db.session.add(admin)
+
+    db.session.commit()

@@ -4,10 +4,12 @@ from flask import Blueprint, flash, redirect, render_template, request, session,
 from flask_login import current_user, login_required, login_user, logout_user
 
 from app import db
+from app.decorators import role_required
 from app.models import Booking, CafeTable, MenuItem, Order, OrderItem, User
 
 main_bp = Blueprint("main", __name__)
 auth_bp = Blueprint("auth", __name__)
+admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 
 @main_bp.route("/")
@@ -150,6 +152,8 @@ def booking():
     return render_template("booking.html", tables=tables)
 
 
+# --------------------------- Authentication ---------------------------
+
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
@@ -165,6 +169,7 @@ def register():
             flash("Username or email already exists.", "danger")
             return render_template("register.html")
 
+        # Public registration always creates a customer; admin is seeded only.
         user = User(username=username, email=email, role="customer")
         user.set_password(password)
         db.session.add(user)
@@ -184,8 +189,11 @@ def login():
 
         user = User.query.filter_by(email=email).first()
         if user and user.check_password(password):
+            session.permanent = True  # apply the idle-timeout lifetime
             login_user(user)
             flash("Login successful.", "success")
+            if user.role == "admin":
+                return redirect(url_for("admin.admin_dashboard"))
             return redirect(url_for("main.dashboard"))
 
         flash("Invalid email or password.", "danger")
@@ -199,3 +207,20 @@ def logout():
     logout_user()
     flash("You have been logged out.", "success")
     return redirect(url_for("main.home"))
+
+
+# ------------------------------- Admin --------------------------------
+
+@admin_bp.route("/")
+@login_required
+@role_required("admin")
+def admin_dashboard():
+    users = User.query.order_by(User.created_at.desc()).all()
+    bookings = Booking.query.order_by(Booking.created_at.desc()).all()
+    orders = Order.query.order_by(Order.created_at.desc()).all()
+    return render_template(
+        "admin_dashboard.html",
+        users=users,
+        bookings=bookings,
+        orders=orders,
+    )

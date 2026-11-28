@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>Admin Dashboard</h2>
+    <p class="small-text">Signed in as <strong>{{ current_user.username }}</strong> (admin)</p>
+
+    <h3>Users ({{ users|length }})</h3>
+    <table>
+        <thead>
+        <tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th><th>Joined</th></tr>
+        </thead>
+        <tbody>
+        {% for u in users %}
+        <tr>
+            <td>{{ u.id }}</td>
+            <td>{{ u.username }}</td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.role }}</td>
+            <td>{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <h3>All Bookings ({{ bookings|length }})</h3>
+    {% if bookings %}
+    <table>
+        <thead>
+        <tr><th>#</th><th>Customer</th><th>Date</th><th>Time</th><th>Table</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+        {% for b in bookings %}
+        <tr>
+            <td>{{ b.id }}</td>
+            <td>{{ b.user.username }}</td>
+            <td>{{ b.booking_date }}</td>
+            <td>{{ b.start_time }} - {{ b.end_time }}</td>
+            <td>Table {{ b.table.table_number }}</td>
+            <td>{{ b.status }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No bookings yet.</p>
+    {% endif %}
+
+    <h3>All Orders ({{ orders|length }})</h3>
+    {% if orders %}
+    <table>
+        <thead>
+        <tr><th>#</th><th>Customer</th><th>Placed</th><th>Status</th><th>Total</th></tr>
+        </thead>
+        <tbody>
+        {% for o in orders %}
+        <tr>
+            <td>{{ o.id }}</td>
+            <td>{{ o.user.username }}</td>
+            <td>{{ o.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>{{ o.status }}</td>
+            <td>${{ o.total }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No orders yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -19,6 +19,7 @@ def home():
 
 @main_bp.route("/dashboard")
 @login_required
+@role_required("customer")
 def dashboard():
     bookings = Booking.query.filter_by(user_id=current_user.id).order_by(Booking.created_at.desc()).all()
     orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()
@@ -27,6 +28,7 @@ def dashboard():
 
 @main_bp.route("/menu")
 @login_required
+@role_required("customer")
 def menu():
     items = MenuItem.query.filter_by(is_available=True).order_by(MenuItem.name).all()
     return render_template("menu.html", items=items)
@@ -34,6 +36,7 @@ def menu():
 
 @main_bp.route("/cart", methods=["GET", "POST"])
 @login_required
+@role_required("customer")
 def cart():
     if request.method == "POST":
         item_id = request.form.get("item_id", type=int)
@@ -65,6 +68,7 @@ def cart():
 
 @main_bp.route("/cart/remove/<int:item_id>", methods=["POST"])
 @login_required
+@role_required("customer")
 def remove_from_cart(item_id):
     cart_items = session.get("cart", {})
     cart_items.pop(str(item_id), None)
@@ -74,6 +78,7 @@ def remove_from_cart(item_id):
 
 @main_bp.route("/orders/checkout", methods=["POST"])
 @login_required
+@role_required("customer")
 def checkout():
     cart_items = session.get("cart", {})
     if not cart_items:
@@ -103,6 +108,7 @@ def checkout():
 
 @main_bp.route("/booking", methods=["GET", "POST"])
 @login_required
+@role_required("customer")
 def booking():
     tables = CafeTable.query.filter_by(is_available=True).all()
 
@@ -224,3 +230,106 @@ def admin_dashboard():
         bookings=bookings,
         orders=orders,
     )
+
+
+# --------------------------- Admin: Menu CRUD -------------------------
+
+def _validate_menu_item(name, price):
+    """Server-side validation for menu-item create/edit. Returns an error
+    string, or None when the input is valid."""
+    if not name:
+        return "Name is required."
+    if len(name) > 120:
+        return "Name must be 120 characters or fewer."
+    try:
+        price_value = float(price)
+    except (TypeError, ValueError):
+        return "Price must be a valid number."
+    if price_value < 0:
+        return "Price cannot be negative."
+    if price_value > 10000:
+        return "Price is unrealistically high."
+    return None
+
+
+@admin_bp.route("/menu")
+@login_required
+@role_required("admin")
+def admin_menu():
+    items = MenuItem.query.order_by(MenuItem.name).all()
+    return render_template("admin_menu.html", items=items)
+
+
+@admin_bp.route("/menu/create", methods=["GET", "POST"])
+@login_required
+@role_required("admin")
+def admin_menu_create():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        description = request.form.get("description", "").strip()
+        price = request.form.get("price", "").strip()
+        is_available = request.form.get("is_available") == "on"
+
+        error = _validate_menu_item(name, price)
+        if error:
+            flash(error, "danger")
+            return render_template("admin_menu_form.html", item=None, action="Create")
+
+        db.session.add(MenuItem(
+            name=name,
+            description=description or None,
+            price=float(price),
+            is_available=is_available,
+        ))
+        db.session.commit()
+        flash(f"Menu item '{name}' created.", "success")
+        return redirect(url_for("admin.admin_menu"))
+
+    return render_template("admin_menu_form.html", item=None, action="Create")
+
+
+@admin_bp.route("/menu/<int:item_id>/edit", methods=["GET", "POST"])
+@login_required
+@role_required("admin")
+def admin_menu_edit(item_id):
+    item = db.session.get(MenuItem, item_id)
+    if not item:
+        flash("Menu item not found.", "danger")
+        return redirect(url_for("admin.admin_menu"))
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        description = request.form.get("description", "").strip()
+        price = request.form.get("price", "").strip()
+        is_available = request.form.get("is_available") == "on"
+
+        error = _validate_menu_item(name, price)
+        if error:
+            flash(error, "danger")
+            return render_template("admin_menu_form.html", item=item, action="Edit")
+
+        item.name = name
+        item.description = description or None
+        item.price = float(price)
+        item.is_available = is_available
+        db.session.commit()
+        flash(f"Menu item '{name}' updated.", "success")
+        return redirect(url_for("admin.admin_menu"))
+
+    return render_template("admin_menu_form.html", item=item, action="Edit")
+
+
+@admin_bp.route("/menu/<int:item_id>/delete", methods=["POST"])
+@login_required
+@role_required("admin")
+def admin_menu_delete(item_id):
+    item = db.session.get(MenuItem, item_id)
+    if not item:
+        flash("Menu item not found.", "danger")
+        return redirect(url_for("admin.admin_menu"))
+
+    name = item.name
+    db.session.delete(item)
+    db.session.commit()
+    flash(f"Menu item '{name}' deleted.", "success")
+    return redirect(url_for("admin.admin_menu"))

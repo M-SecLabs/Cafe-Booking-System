@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Menu{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>Manage Menu</h2>
+    <p><a class="button" href="{{ url_for('admin.admin_menu_create') }}">+ Add menu item</a>
+       &nbsp;<a href="{{ url_for('admin.admin_dashboard') }}">Back to admin dashboard</a></p>
+
+    {% if items %}
+    <table>
+        <thead>
+        <tr><th>ID</th><th>Name</th><th>Description</th><th>Price</th><th>Available</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+        {% for item in items %}
+        <tr>
+            <td>{{ item.id }}</td>
+            <td>{{ item.name }}</td>
+            <td>{{ item.description or '-' }}</td>
+            <td>${{ '%.2f'|format(item.price) }}</td>
+            <td>{{ 'Yes' if item.is_available else 'No' }}</td>
+            <td>
+                <a href="{{ url_for('admin.admin_menu_edit', item_id=item.id) }}">Edit</a>
+                <form method="POST"
+                      action="{{ url_for('admin.admin_menu_delete', item_id=item.id) }}"
+                      style="display:inline"
+                      onsubmit="return confirm('Delete {{ item.name }}?');">
+                    <button type="submit" class="link-danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No menu items yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

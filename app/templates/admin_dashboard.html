@@ -6,6 +6,7 @@
 <div class="dashboard">
     <h2>Admin Dashboard</h2>
     <p class="small-text">Signed in as <strong>{{ current_user.username }}</strong> (admin)</p>
+    <p><a class="button" href="{{ url_for('admin.admin_menu') }}">Manage Menu (add / edit / delete items)</a></p>
 
     <h3>Users ({{ users|length }})</h3>
     <table>

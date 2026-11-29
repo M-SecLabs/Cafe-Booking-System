@@ -9,8 +9,8 @@ class Config:
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    # Session management: expire idle sessions after 30 minutes.
-    PERMANENT_SESSION_LIFETIME = timedelta(minutes=30)
+    # Session management: expire idle sessions after 10 minutes.
+    PERMANENT_SESSION_LIFETIME = timedelta(minutes=10)
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SECURE = False

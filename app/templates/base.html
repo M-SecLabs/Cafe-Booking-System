@@ -8,13 +8,16 @@
 </head>
 <body>
 <nav class="topbar">
+    <button class="burger" id="burgerBtn" aria-label="Toggle navigation menu" aria-expanded="false">&#9776;</button>
     <div class="brand">Cafe Booking</div>
-    <div class="nav-links">
+    <div class="nav-links" id="navLinks">
         <a href="{{ url_for('main.home') }}">Home</a>
         {% if current_user.is_authenticated %}
             {% if current_user.role == 'admin' %}
             <a href="{{ url_for('admin.admin_dashboard') }}">Admin Dashboard</a>
             <a href="{{ url_for('admin.admin_menu') }}">Manage Menu</a>
+            <a href="{{ url_for('admin.admin_orders') }}">Orders</a>
+            <a href="{{ url_for('admin.admin_users') }}">Users</a>
             {% else %}
             <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
             <a href="{{ url_for('main.booking') }}">Book Table</a>
@@ -40,5 +43,6 @@
 
     {% block content %}{% endblock %}
 </main>
+<script src="{{ url_for('static', filename='main.js') }}"></script>
 </body>
 </html>

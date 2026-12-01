@@ -6,69 +6,20 @@
 <div class="dashboard">
     <h2>Admin Dashboard</h2>
     <p class="small-text">Signed in as <strong>{{ current_user.username }}</strong> (admin)</p>
-    <p><a class="button" href="{{ url_for('admin.admin_menu') }}">Manage Menu (add / edit / delete items)</a></p>
+    <p class="small-text">Customer personal details (names, emails) are intentionally hidden from all
+        admin views. Customers are referenced by ID only (data minimisation).</p>
 
-    <h3>Users ({{ users|length }})</h3>
-    <table>
-        <thead>
-        <tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th><th>Joined</th></tr>
-        </thead>
-        <tbody>
-        {% for u in users %}
-        <tr>
-            <td>{{ u.id }}</td>
-            <td>{{ u.username }}</td>
-            <td>{{ u.email }}</td>
-            <td>{{ u.role }}</td>
-            <td>{{ u.created_at.strftime('%Y-%m-%d') }}</td>
-        </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+    <div class="stats">
+        <p>Registered users: <strong>{{ stats.users }}</strong> (of which {{ stats.customers }} customers)</p>
+        <p>Total orders: <strong>{{ stats.orders }}</strong></p>
+        <p>Total bookings: <strong>{{ stats.bookings }}</strong></p>
+        <p>Menu items: <strong>{{ stats.menu_items }}</strong></p>
+    </div>
 
-    <h3>All Bookings ({{ bookings|length }})</h3>
-    {% if bookings %}
-    <table>
-        <thead>
-        <tr><th>#</th><th>Customer</th><th>Date</th><th>Time</th><th>Table</th><th>Status</th></tr>
-        </thead>
-        <tbody>
-        {% for b in bookings %}
-        <tr>
-            <td>{{ b.id }}</td>
-            <td>{{ b.user.username }}</td>
-            <td>{{ b.booking_date }}</td>
-            <td>{{ b.start_time }} - {{ b.end_time }}</td>
-            <td>Table {{ b.table.table_number }}</td>
-            <td>{{ b.status }}</td>
-        </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-    {% else %}
-    <p>No bookings yet.</p>
-    {% endif %}
-
-    <h3>All Orders ({{ orders|length }})</h3>
-    {% if orders %}
-    <table>
-        <thead>
-        <tr><th>#</th><th>Customer</th><th>Placed</th><th>Status</th><th>Total</th></tr>
-        </thead>
-        <tbody>
-        {% for o in orders %}
-        <tr>
-            <td>{{ o.id }}</td>
-            <td>{{ o.user.username }}</td>
-            <td>{{ o.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
-            <td>{{ o.status }}</td>
-            <td>${{ o.total }}</td>
-        </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-    {% else %}
-    <p>No orders yet.</p>
-    {% endif %}
+    <p>
+        <a class="button" href="{{ url_for('admin.admin_menu') }}">Manage Menu</a>
+        <a class="button" href="{{ url_for('admin.admin_orders') }}">Manage Orders</a>
+        <a class="button" href="{{ url_for('admin.admin_users') }}">Manage Users</a>
+    </p>
 </div>
 {% endblock %}

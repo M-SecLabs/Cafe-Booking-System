@@ -5,6 +5,7 @@ from flask_login import current_user, login_required, login_user, logout_user
 
 from app import db
 from app.decorators import role_required
+from app.validators import validate_registration
 from app.models import Booking, CafeTable, MenuItem, Order, OrderItem, User
 
 main_bp = Blueprint("main", __name__)
@@ -167,8 +168,9 @@ def register():
         email = request.form.get("email", "").strip()
         password = request.form.get("password", "")
 
-        if not username or not email or not password:
-            flash("All fields are required.", "danger")
+        error = validate_registration(username, email, password)
+        if error:
+            flash(error, "danger")
             return render_template("register.html")
 
         if User.query.filter((User.username == username) | (User.email == email)).first():
@@ -221,15 +223,15 @@ def logout():
 @login_required
 @role_required("admin")
 def admin_dashboard():
-    users = User.query.order_by(User.created_at.desc()).all()
-    bookings = Booking.query.order_by(Booking.created_at.desc()).all()
-    orders = Order.query.order_by(Order.created_at.desc()).all()
-    return render_template(
-        "admin_dashboard.html",
-        users=users,
-        bookings=bookings,
-        orders=orders,
-    )
+    # Overview only - no customer personal data is loaded or shown here.
+    stats = {
+        "users": User.query.count(),
+        "customers": User.query.filter_by(role="customer").count(),
+        "orders": Order.query.count(),
+        "bookings": Booking.query.count(),
+        "menu_items": MenuItem.query.count(),
+    }
+    return render_template("admin_dashboard.html", stats=stats)
 
 
 # --------------------------- Admin: Menu CRUD -------------------------
@@ -333,3 +335,88 @@ def admin_menu_delete(item_id):
     db.session.commit()
     flash(f"Menu item '{name}' deleted.", "success")
     return redirect(url_for("admin.admin_menu"))
+
+
+# --------------------- Admin: Order management -----------------------
+
+ORDER_STATUSES = ["placed", "preparing", "ready", "completed", "cancelled"]
+
+
+@admin_bp.route("/orders")
+@login_required
+@role_required("admin")
+def admin_orders():
+    # Orders reference the customer by ID only - no PII is exposed.
+    orders = Order.query.order_by(Order.created_at.desc()).all()
+    return render_template("admin_orders.html", orders=orders, statuses=ORDER_STATUSES)
+
+
+@admin_bp.route("/orders/<int:order_id>/status", methods=["POST"])
+@login_required
+@role_required("admin")
+def admin_order_status(order_id):
+    order = db.session.get(Order, order_id)
+    if not order:
+        flash("Order not found.", "danger")
+        return redirect(url_for("admin.admin_orders"))
+
+    new_status = request.form.get("status", "")
+    if new_status not in ORDER_STATUSES:
+        flash("Invalid order status.", "danger")
+        return redirect(url_for("admin.admin_orders"))
+
+    order.status = new_status
+    db.session.commit()
+    flash(f"Order #{order.id} updated to '{new_status}'.", "success")
+    return redirect(url_for("admin.admin_orders"))
+
+
+@admin_bp.route("/orders/<int:order_id>/delete", methods=["POST"])
+@login_required
+@role_required("admin")
+def admin_order_delete(order_id):
+    order = db.session.get(Order, order_id)
+    if not order:
+        flash("Order not found.", "danger")
+        return redirect(url_for("admin.admin_orders"))
+
+    db.session.delete(order)  # cascade removes the order's items
+    db.session.commit()
+    flash(f"Order #{order_id} deleted.", "success")
+    return redirect(url_for("admin.admin_orders"))
+
+
+# --------------------- Admin: User management ------------------------
+
+@admin_bp.route("/users")
+@login_required
+@role_required("admin")
+def admin_users():
+    # Data minimisation: expose only non-identifying fields to the admin.
+    # Usernames and emails (PII) are deliberately never passed to the view.
+    users = [
+        {"id": u.id, "role": u.role, "created_at": u.created_at}
+        for u in User.query.order_by(User.created_at.desc()).all()
+    ]
+    return render_template("admin_users.html", users=users)
+
+
+@admin_bp.route("/users/<int:user_id>/delete", methods=["POST"])
+@login_required
+@role_required("admin")
+def admin_user_delete(user_id):
+    user = db.session.get(User, user_id)
+    if not user:
+        flash("User not found.", "danger")
+        return redirect(url_for("admin.admin_users"))
+    if user.id == current_user.id:
+        flash("You cannot delete your own account.", "danger")
+        return redirect(url_for("admin.admin_users"))
+    if user.role == "admin":
+        flash("Administrator accounts cannot be deleted here.", "danger")
+        return redirect(url_for("admin.admin_users"))
+
+    db.session.delete(user)  # cascade removes the user's bookings and orders
+    db.session.commit()
+    flash(f"User #{user_id} and all associated data deleted.", "success")
+    return redirect(url_for("admin.admin_users"))

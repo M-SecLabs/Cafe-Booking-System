@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Orders{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>Manage Orders</h2>
+    <p><a href="{{ url_for('admin.admin_dashboard') }}">&larr; Back to admin dashboard</a></p>
+    <p class="small-text">Orders are shown without customer personal details.</p>
+
+    {% if orders %}
+    <table>
+        <thead>
+        <tr><th>Order</th><th>Customer</th><th>Placed</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+        {% for o in orders %}
+        <tr>
+            <td>#{{ o.id }}</td>
+            <td>Customer #{{ o.user_id }}</td>
+            <td>{{ o.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>{% for i in o.items %}{{ i.quantity }}&times;{{ i.item_name }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+            <td>${{ '%.2f'|format(o.total) }}</td>
+            <td>{{ o.status }}</td>
+            <td>
+                <form method="POST" action="{{ url_for('admin.admin_order_status', order_id=o.id) }}" style="display:inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <select name="status">
+                        {% for s in statuses %}
+                        <option value="{{ s }}" {% if s == o.status %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit">Update</button>
+                </form>
+                <form method="POST" action="{{ url_for('admin.admin_order_delete', order_id=o.id) }}"
+                      style="display:inline" onsubmit="return confirm('Delete order #{{ o.id }}?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="link-danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No orders yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

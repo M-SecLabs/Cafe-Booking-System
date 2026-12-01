@@ -27,6 +27,7 @@
                       action="{{ url_for('admin.admin_menu_delete', item_id=item.id) }}"
                       style="display:inline"
                       onsubmit="return confirm('Delete {{ item.name }}?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="link-danger">Delete</button>
                 </form>
             </td>

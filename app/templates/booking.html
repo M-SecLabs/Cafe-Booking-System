@@ -6,6 +6,7 @@
 <div class="form-card">
     <h2>Book a Table</h2>
     <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label for="table_id">Available Table</label>
         <select name="table_id" id="table_id" required>
             {% for table in tables %}

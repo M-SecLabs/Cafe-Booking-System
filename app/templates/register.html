@@ -6,14 +6,16 @@
 <div class="form-card">
     <h2>Create Account</h2>
     <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>Username</label>
-        <input type="text" name="username" required>
+        <input type="text" name="username" minlength="3" maxlength="50" required>
 
         <label>Email</label>
         <input type="email" name="email" required>
 
         <label>Password</label>
-        <input type="password" name="password" required>
+        <input type="password" name="password" minlength="8" required>
+        <p class="small-text">At least 8 characters, including a letter and a number.</p>
 
         <button type="submit">Register</button>
     </form>

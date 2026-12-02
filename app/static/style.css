@@ -155,3 +155,26 @@ button {
 .menu-card input {
     max-width: 80px;
 }
+
+.nav-logout {
+    display: block;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+}
+.nav-logout button {
+    background: transparent;
+    border: none;
+    color: white;
+    text-align: left;
+    width: 100%;
+    margin: 0;
+    padding: 10px 20px;
+    font-size: 1rem;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 0;
+}
+.nav-logout button:hover {
+    background: rgba(255, 255, 255, 0.1);
+}

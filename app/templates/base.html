@@ -26,7 +26,10 @@
             <a href="{{ url_for('main.cart') }}">Cart</a>
             <a href="{{ url_for('main.feedback') }}">Feedback</a>
             {% endif %}
-        <a href="{{ url_for('auth.logout') }}">Logout</a>
+        <form method="POST" action="{{ url_for('auth.logout') }}" class="nav-logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Logout</button>
+        </form>
         {% else %}
         <a href="{{ url_for('auth.login') }}">Login</a>
         <a href="{{ url_for('auth.register') }}">Register</a>

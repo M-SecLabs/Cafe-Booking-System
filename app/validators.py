@@ -34,3 +34,21 @@ def validate_feedback(message):
     if len(message) > 500:
         return "Feedback must be 500 characters or fewer."
     return None
+
+
+def validate_menu_item(name, price):
+    """Server-side validation for a menu item (create/edit).
+    Returns an error string, or None when valid."""
+    if not name:
+        return "Name is required."
+    if len(name) > 120:
+        return "Name must be 120 characters or fewer."
+    try:
+        price_value = float(price)
+    except (TypeError, ValueError):
+        return "Price must be a valid number."
+    if price_value < 0:
+        return "Price cannot be negative."
+    if price_value > 10000:
+        return "Price is unrealistically high."
+    return None

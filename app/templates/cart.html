@@ -8,14 +8,14 @@
 {% for entry in cart_items %}
 <div class="cart-card">
     <h3>{{ entry.item.name }}</h3>
-    <p>{{ entry.quantity }} x ${{ entry.item.price }} = ${{ entry.line_total }}</p>
+    <p>{{ entry.quantity }} x ${{ '%.2f'|format(entry.item.price) }} = ${{ '%.2f'|format(entry.line_total) }}</p>
     <form method="POST" action="{{ url_for('main.remove_from_cart', item_id=entry.item.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="button secondary">Remove</button>
     </form>
 </div>
 {% endfor %}
-<p><strong>Total: ${{ total }}</strong></p>
+<p><strong>Total: ${{ '%.2f'|format(total) }}</strong></p>
 <form method="POST" action="{{ url_for('main.checkout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button type="submit">Place Order</button>

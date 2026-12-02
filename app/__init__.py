@@ -3,6 +3,8 @@ from flask_login import LoginManager
 from flask_bcrypt import Bcrypt
 from flask_wtf import CSRFProtect
 from flask_wtf.csrf import CSRFError
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from flask_sqlalchemy import SQLAlchemy
 from dotenv import load_dotenv
 
@@ -16,6 +18,7 @@ bcrypt = Bcrypt()
 db = SQLAlchemy()
 login_manager = LoginManager()
 csrf = CSRFProtect()
+limiter = Limiter(key_func=get_remote_address, storage_uri="memory://")
 login_manager.login_view = "auth.login"
 login_manager.session_protection = "strong"
 
@@ -28,6 +31,7 @@ def create_app():
     bcrypt.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
+    limiter.init_app(app)
 
     from app.models import User
 
@@ -57,6 +61,11 @@ def create_app():
             "frame-ancestors 'none'"
         )
         return response
+
+    @app.errorhandler(429)
+    def too_many_requests(e):
+        return render_template("errors/error.html", code=429,
+                               message="Too many attempts. Please wait a minute and try again."), 429
 
     @app.errorhandler(400)
     def bad_request(e):

@@ -3,9 +3,9 @@ from datetime import datetime
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
-from app import db
+from app import db, limiter
 from app.decorators import role_required
-from app.validators import validate_feedback, validate_registration
+from app.validators import validate_feedback, validate_menu_item, validate_registration
 from app.models import Booking, CafeTable, Feedback, MenuItem, Order, OrderItem, User
 
 main_bp = Blueprint("main", __name__)
@@ -213,6 +213,7 @@ def register():
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
+@limiter.limit("5 per minute", methods=["POST"])
 def login():
     if request.method == "POST":
         email = request.form.get("email", "").strip()
@@ -232,7 +233,7 @@ def login():
     return render_template("login.html")
 
 
-@auth_bp.route("/logout")
+@auth_bp.route("/logout", methods=["POST"])
 @login_required
 def logout():
     logout_user()
@@ -259,22 +260,6 @@ def admin_dashboard():
 
 # --------------------------- Admin: Menu CRUD -------------------------
 
-def _validate_menu_item(name, price):
-    """Server-side validation for menu-item create/edit. Returns an error
-    string, or None when the input is valid."""
-    if not name:
-        return "Name is required."
-    if len(name) > 120:
-        return "Name must be 120 characters or fewer."
-    try:
-        price_value = float(price)
-    except (TypeError, ValueError):
-        return "Price must be a valid number."
-    if price_value < 0:
-        return "Price cannot be negative."
-    if price_value > 10000:
-        return "Price is unrealistically high."
-    return None
 
 
 @admin_bp.route("/menu")
@@ -295,7 +280,7 @@ def admin_menu_create():
         price = request.form.get("price", "").strip()
         is_available = request.form.get("is_available") == "on"
 
-        error = _validate_menu_item(name, price)
+        error = validate_menu_item(name, price)
         if error:
             flash(error, "danger")
             return render_template("admin_menu_form.html", item=None, action="Create")
@@ -328,7 +313,7 @@ def admin_menu_edit(item_id):
         price = request.form.get("price", "").strip()
         is_available = request.form.get("is_available") == "on"
 
-        error = _validate_menu_item(name, price)
+        error = validate_menu_item(name, price)
         if error:
             flash(error, "danger")
             return render_template("admin_menu_form.html", item=item, action="Edit")

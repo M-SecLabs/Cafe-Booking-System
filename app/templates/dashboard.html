@@ -43,10 +43,10 @@
         <p><strong>Placed:</strong> {{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
         <ul>
             {% for item in order.items %}
-            <li>{{ item.quantity }} x {{ item.item_name }} - ${{ item.unit_price * item.quantity }}</li>
+            <li>{{ item.quantity }} x {{ item.item_name }} - ${{ '%.2f'|format(item.unit_price * item.quantity) }}</li>
             {% endfor %}
         </ul>
-        <p><strong>Total:</strong> ${{ order.total }}</p>
+        <p><strong>Total:</strong> ${{ '%.2f'|format(order.total) }}</p>
     </div>
     {% endfor %}
     {% else %}

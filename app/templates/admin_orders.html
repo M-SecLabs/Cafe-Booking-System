@@ -33,7 +33,7 @@
                     <button type="submit">Update</button>
                 </form>
                 <form method="POST" action="{{ url_for('admin.admin_order_delete', order_id=o.id) }}"
-                      style="display:inline" onsubmit="return confirm('Delete order #{{ o.id }}?');">
+                      style="display:inline" data-confirm="Delete order #{{ o.id }}?">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="link-danger">Delete</button>
                 </form>

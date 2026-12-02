@@ -18,11 +18,13 @@
             <a href="{{ url_for('admin.admin_menu') }}">Manage Menu</a>
             <a href="{{ url_for('admin.admin_orders') }}">Orders</a>
             <a href="{{ url_for('admin.admin_users') }}">Users</a>
+            <a href="{{ url_for('admin.admin_feedback') }}">Feedback</a>
             {% else %}
             <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
             <a href="{{ url_for('main.booking') }}">Book Table</a>
             <a href="{{ url_for('main.menu') }}">Menu</a>
             <a href="{{ url_for('main.cart') }}">Cart</a>
+            <a href="{{ url_for('main.feedback') }}">Feedback</a>
             {% endif %}
         <a href="{{ url_for('auth.logout') }}">Logout</a>
         {% else %}

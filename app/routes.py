@@ -5,8 +5,8 @@ from flask_login import current_user, login_required, login_user, logout_user
 
 from app import db
 from app.decorators import role_required
-from app.validators import validate_registration
-from app.models import Booking, CafeTable, MenuItem, Order, OrderItem, User
+from app.validators import validate_feedback, validate_registration
+from app.models import Booking, CafeTable, Feedback, MenuItem, Order, OrderItem, User
 
 main_bp = Blueprint("main", __name__)
 auth_bp = Blueprint("auth", __name__)
@@ -157,6 +157,29 @@ def booking():
         return redirect(url_for("main.dashboard"))
 
     return render_template("booking.html", tables=tables)
+
+
+@main_bp.route("/feedback", methods=["GET", "POST"])
+@login_required
+@role_required("customer")
+def feedback():
+    if request.method == "POST":
+        message = request.form.get("message", "").strip()
+        error = validate_feedback(message)
+        if error:
+            flash(error, "danger")
+            return redirect(url_for("main.feedback"))
+        # Stored via the ORM (parameterised) - safe from SQL injection.
+        db.session.add(Feedback(user_id=current_user.id, message=message))
+        db.session.commit()
+        flash("Thank you for your feedback.", "success")
+        return redirect(url_for("main.feedback"))
+
+    my_feedback = (Feedback.query
+                   .filter_by(user_id=current_user.id)
+                   .order_by(Feedback.created_at.desc())
+                   .all())
+    return render_template("feedback.html", feedback_items=my_feedback)
 
 
 # --------------------------- Authentication ---------------------------
@@ -420,3 +443,12 @@ def admin_user_delete(user_id):
     db.session.commit()
     flash(f"User #{user_id} and all associated data deleted.", "success")
     return redirect(url_for("admin.admin_users"))
+
+
+@admin_bp.route("/feedback")
+@login_required
+@role_required("admin")
+def admin_feedback():
+    # Feedback shown without customer PII - identified by ID only.
+    items = Feedback.query.order_by(Feedback.created_at.desc()).all()
+    return render_template("admin_feedback.html", items=items)

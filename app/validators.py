@@ -24,3 +24,13 @@ def validate_registration(username, email, password):
     if not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password):
         return "Password must contain at least one letter and one number."
     return None
+
+
+def validate_feedback(message):
+    """Server-side validation for a feedback submission.
+    Returns an error string, or None when valid."""
+    if not message or not message.strip():
+        return "Feedback message cannot be empty."
+    if len(message) > 500:
+        return "Feedback must be 500 characters or fewer."
+    return None

@@ -1,7 +1,8 @@
-from flask import Flask
+from flask import Flask, render_template
 from flask_login import LoginManager
 from flask_bcrypt import Bcrypt
 from flask_wtf import CSRFProtect
+from flask_wtf.csrf import CSRFError
 from flask_sqlalchemy import SQLAlchemy
 from dotenv import load_dotenv
 
@@ -38,6 +39,49 @@ def create_app():
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(admin_bp)
+
+    @app.after_request
+    def set_security_headers(response):
+        # Defence-in-depth HTTP response headers.
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self'; "
+            "style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; "
+            "object-src 'none'; "
+            "base-uri 'self'; "
+            "frame-ancestors 'none'"
+        )
+        return response
+
+    @app.errorhandler(400)
+    def bad_request(e):
+        return render_template("errors/error.html", code=400,
+                               message="The request could not be processed."), 400
+
+    @app.errorhandler(CSRFError)
+    def handle_csrf_error(e):
+        return render_template("errors/error.html", code=400,
+                               message="The form could not be submitted: invalid or missing CSRF token."), 400
+
+    @app.errorhandler(403)
+    def forbidden(e):
+        return render_template("errors/error.html", code=403,
+                               message="You do not have permission to access this page."), 403
+
+    @app.errorhandler(404)
+    def not_found(e):
+        return render_template("errors/error.html", code=404,
+                               message="The page you requested was not found."), 404
+
+    @app.errorhandler(500)
+    def server_error(e):
+        return render_template("errors/error.html", code=500,
+                               message="An unexpected error occurred. Please try again later."), 500
 
     with app.app_context():
         db.create_all()

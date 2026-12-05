@@ -23,9 +23,11 @@ login_manager.login_view = "auth.login"
 login_manager.session_protection = "strong"
 
 
-def create_app():
+def create_app(test_config=None):
     app = Flask(__name__)
     app.config.from_object(Config)
+    if test_config:
+        app.config.update(test_config)
 
     db.init_app(app)
     bcrypt.init_app(app)
